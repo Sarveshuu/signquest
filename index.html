@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Quest - A Quiz for @ethsign</title>
+    <!-- All styles are embedded within this file -->
+    <style>
+        :root {
+            --primary-orange: #F97316; /* A vibrant orange */
+            --card-bg: rgba(255, 255, 255, 0.15);
+            --text-color: #FFFFFF;
+            --button-bg: rgba(255, 255, 255, 0.2);
+            --button-hover-bg: rgba(255, 255, 255, 0.3);
+            --correct-color: #22C55E; /* Green */
+            --wrong-color: #EF4444; /* Red */
+        }
+
+        /* Basic Reset and Setup */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--primary-orange);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+
+        /* Main Quest Card Styling */
+        .quest-container {
+            width: 100%;
+            max-width: 700px;
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            padding: 2rem 2.5rem;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            text-align: center;
+        }
+
+        /* Elements inside the card */
+        #question-container {
+            min-height: 120px; /* Reserve space to prevent layout shifts */
+            opacity: 1;
+            transform: translateY(0);
+            transition: opacity 0.4s ease-out, transform 0.4s ease-out;
+        }
+        
+        /* Animation class */
+        #question-container.fade-out {
+            opacity: 0;
+            transform: translateY(-20px);
+        }
+
+        .question-number {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            opacity: 0.7;
+        }
+        
+        .question-text {
+            font-size: 1.5rem;
+            font-weight: 700;
+            line-height: 1.4;
+            margin-bottom: 2rem;
+        }
+
+        #answer-buttons {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+        
+        /* Responsive grid for answers */
+        @media (min-width: 600px) {
+            #answer-buttons {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .btn {
+            background-color: var(--button-bg);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 12px;
+            padding: 1rem;
+            color: var(--text-color);
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s ease, transform 0.2s ease;
+            text-align: center;
+        }
+
+        .btn:hover, .btn:focus {
+            background-color: var(--button-hover-bg);
+            transform: translateY(-2px);
+            outline: 2px solid rgba(255, 255, 255, 0.5);
+            outline-offset: 2px;
+        }
+        
+        .btn.correct {
+            background-color: var(--correct-color);
+            border-color: var(--correct-color);
+        }
+        
+        .btn.wrong {
+            background-color: var(--wrong-color);
+            border-color: var(--wrong-color);
+        }
+
+        .btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+        
+        .btn:disabled:not(.correct):not(.wrong) {
+             opacity: 0.5;
+        }
+
+        /* Feedback and Controls */
+        #feedback-container {
+            margin-top: 1.5rem;
+            min-height: 80px; /* Reserve space */
+            text-align: center;
+        }
+        
+        .feedback-text {
+            font-size: 1.1rem;
+            line-height: 1.5;
+        }
+
+        .feedback-text strong {
+            display: block;
+            font-size: 1.4rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .feedback-text .correct {
+            color: var(--correct-color);
+        }
+        
+        .feedback-text .wrong {
+             color: var(--wrong-color);
+        }
+
+        #controls {
+            margin-top: 1.5rem;
+            display: flex;
+            justify-content: center;
+        }
+
+        #next-btn {
+            width: 50%;
+            max-width: 200px;
+        }
+
+        /* Utility class to hide elements */
+        .hide {
+            display: none;
+        }
+
+        /* Final score styles */
+        .score-title {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+        }
+        
+        .score-text {
+            font-size: 1.25rem;
+            margin-bottom: 2rem;
+        }
+        
+        .score-text span {
+            font-size: 3rem;
+            font-weight: bold;
+            display: block;
+            margin: 0.5rem 0;
+            color: var(--text-color);
+        }
+    </style>
+</head>
+<body>
+
+    <main class="quest-container" id="quiz-container">
+        <!-- Question content will be dynamically inserted here -->
+        <div id="question-container">
+            <p class="question-number" id="question-number-text"></p>
+            <h1 class="question-text" id="question-text">Loading Sign Quest...</h1>
+        </div>
+        
+        <!-- Answer buttons will be dynamically inserted here -->
+        <div id="answer-buttons" class="btn-grid"></div>
+
+        <!-- Feedback on the answer -->
+        <div id="feedback-container">
+            <p id="feedback-text" class="feedback-text"></p>
+        </div>
+
+        <!-- Next/Restart buttons -->
+        <div id="controls">
+            <button class="btn hide" id="next-btn">Next</button>
+        </div>
+    </main>
+    
+    <!-- All scripts are embedded within this file -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // --- DEVELOPER NOTE ---
+            // To use real data, replace this 'placeholderQuestions' array.
+            // You can fetch a JSON file or use data from an API.
+            // The structure should be an array of objects, where each object has:
+            // - question: string
+            // - answers: array of objects [{ text: string, correct: boolean }]
+            // - explanation: string (shown after answering)
+            //
+            // Example for fetching from a local JSON file:
+            // fetch('questions.json')
+            //   .then(response => response.json())
+            //   .then(data => {
+            //       // assign data to a variable and start the quiz
+            //       startQuiz(data); 
+            //   });
+            const placeholderQuestions = [
+                {
+                    question: "What topic does @ethsign mostly post about?",
+                    answers: [
+                        { text: "Option 1 (e.g., Cooking Recipes)", correct: false },
+                        { text: "Option 2 (e.g., Web3 & Digital Agreements)", correct: true }
+                    ],
+                    explanation: "This is the explanation for why Option 2 is correct. It would elaborate on the account's focus."
+                },
+                {
+                    question: "Which hashtag does @ethsign use most in recent posts?",
+                    answers: [
+                        { text: "#SignEverything", correct: true },
+                        { text: "#TechHumor", correct: false },
+                        { text: "#CryptoNews", correct: false },
+                        { text: "#StartupLife", correct: false }
+                    ],
+                    explanation: "A brief explanation about the account's branding and hashtag strategy would go here."
+                },
+                {
+                    question: "How would you describe the @ethsign community in one word?",
+                    answers: [
+                        { text: "Developers", correct: false },
+                        { text: "Innovators", correct: true },
+                        { text: "Traders", correct: false }
+                    ],
+                    explanation: "An explanation of the community's vibe and focus on building and innovation."
+                },
+                {
+                    question: "Which of these is a likely goal of @ethsign?",
+                    answers: [
+                        { text: "To build a social media app", correct: false },
+                        { text: "To create transparent, trustless agreements", correct: true }
+                    ],
+                    explanation: "This would explain the core mission of the project discussed on the X account."
+                },
+                {
+                    question: "When was the @ethsign X account created?",
+                    answers: [
+                        { text: "Placeholder Date 1 (e.g., 2023)", correct: false },
+                        { text: "Placeholder Date 2 (e.g., 2021)", correct: true },
+                        { text: "Placeholder Date 3 (e.g., 2019)", correct: false }
+                    ],
+                    explanation: "The explanation would confirm the actual creation date and its significance."
+                },
+                {
+                    question: "What kind of content is LEAST likely to be posted by @ethsign?",
+                    answers: [
+                        { text: "Product updates", correct: false },
+                        { text: "Partnership announcements", correct: false },
+                        { text: "Memes about cats", correct: true },
+                        { text: "Industry insights", correct: false }
+                    ],
+                    explanation: "This clarifies the content strategy, focusing on professionalism and relevance to their domain."
+                }
+            ];
+
+            // DOM Element References
+            const questionContainerEl = document.getElementById('question-container');
+            const questionNumberEl = document.getElementById('question-number-text');
+            const questionTextEl = document.getElementById('question-text');
+            const answerButtonsEl = document.getElementById('answer-buttons');
+            const feedbackTextEl = document.getElementById('feedback-text');
+            const nextButton = document.getElementById('next-btn');
+
+            // Quiz State
+            let currentQuestionIndex = 0;
+            let score = 0;
+            let questions = [];
+
+            // Event Listeners
+            nextButton.addEventListener('click', () => {
+                currentQuestionIndex++;
+                if (currentQuestionIndex < questions.length) {
+                    showQuestion();
+                } else {
+                    showSummary();
+                }
+            });
+
+            function startQuiz(questionSet) {
+                // Here we could shuffle questions if we wanted:
+                // questions = questionSet.sort(() => Math.random() - 0.5);
+                questions = questionSet;
+                currentQuestionIndex = 0;
+                score = 0;
+                showQuestion();
+            }
+
+            function showQuestion() {
+                // Fade out the old question for a smooth transition
+                questionContainerEl.classList.add('fade-out');
+                
+                // After the fade-out, update content and fade back in
+                setTimeout(() => {
+                    resetState();
+                    const currentQuestion = questions[currentQuestionIndex];
+                    questionNumberEl.innerText = `Question ${currentQuestionIndex + 1} / ${questions.length}`;
+                    questionTextEl.innerText = currentQuestion.question;
+
+                    currentQuestion.answers.forEach(answer => {
+                        const button = document.createElement('button');
+                        button.innerText = answer.text;
+                        button.classList.add('btn');
+                        if (answer.correct) {
+                            button.dataset.correct = answer.correct;
+                        }
+                        button.addEventListener('click', selectAnswer);
+                        answerButtonsEl.appendChild(button);
+                    });
+                    
+                    questionContainerEl.classList.remove('fade-out');
+                }, 400); // This duration should match the CSS transition time
+            }
+
+            function resetState() {
+                nextButton.classList.add('hide');
+                feedbackTextEl.innerHTML = '';
+                while (answerButtonsEl.firstChild) {
+                    answerButtonsEl.removeChild(answerButtonsEl.firstChild);
+                }
+            }
+
+            function selectAnswer(e) {
+                const selectedBtn = e.target;
+                const isCorrect = selectedBtn.dataset.correct === "true";
+
+                if (isCorrect) {
+                    score++;
+                }
+
+                // Visually show correct/wrong answers
+                Array.from(answerButtonsEl.children).forEach(button => {
+                    if (button.dataset.correct === "true") {
+                        button.classList.add('correct');
+                    } else if (button === selectedBtn) {
+                        button.classList.add('wrong');
+                    }
+                    button.disabled = true; // Disable all buttons after an answer is chosen
+                });
+
+                showFeedback(isCorrect);
+            }
+
+            function showFeedback(isCorrect) {
+                const currentQuestion = questions[currentQuestionIndex];
+                let feedbackHTML = '';
+                if (isCorrect) {
+                    feedbackHTML = `<strong class="correct">Correct!</strong> ${currentQuestion.explanation}`;
+                } else {
+                    feedbackHTML = `<strong class="wrong">Not quite...</strong> ${currentQuestion.explanation}`;
+                }
+                feedbackTextEl.innerHTML = feedbackHTML;
+                nextButton.classList.remove('hide');
+            }
+
+            function showSummary() {
+                resetState();
+                questionContainerEl.innerHTML = `
+                    <h1 class="score-title">Sign Quest Complete!</h1>
+                    <p class="score-text">You scored:
+                        <span>${score} / ${questions.length}</span>
+                    </p>
+                    <p>Share your score and show your knowledge!</p>
+                `;
+                // Change the next button to a restart button
+                nextButton.innerText = 'Try Again';
+                nextButton.classList.remove('hide');
+                nextButton.onclick = () => { // Simple way to re-assign click for restart
+                     location.reload(); // The easiest way to restart a simple quiz
+                };
+
+                // --- OPTIONAL: LOCAL STORAGE ---
+                // Uncomment the following lines to save the user's last score.
+                // try {
+                //   localStorage.setItem('lastSignQuestScore', score);
+                // } catch (e) {
+                //   console.error("Could not save score to local storage.", e);
+                // }
+            }
+
+            // --- Start the Quiz ---
+            startQuiz(placeholderQuestions);
+        });
+    </script>
+</body>
+</html>
